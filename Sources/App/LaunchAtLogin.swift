@@ -10,6 +10,11 @@ enum LaunchAtLogin {
     }
 
     static func install() throws {
+        try writePlist()
+        try runLaunchCtl(["bootstrap", "gui/\(getuid())", plistURL.path])
+    }
+
+    private static func writePlist() throws {
         guard let exe = Bundle.main.executablePath else {
             throw NSError(domain: "LaunchAtLogin", code: 1, userInfo: [NSLocalizedDescriptionKey: "No executable path"])
         }
@@ -25,7 +30,26 @@ enum LaunchAtLogin {
         let data = try PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0)
         try FileManager.default.createDirectory(at: plistURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: plistURL, options: .atomic)
-        try runLaunchCtl(["bootstrap", "gui/\(getuid())", plistURL.path])
+    }
+
+    /// If a LaunchAgent exists but points at a different copy of the app
+    /// (e.g. after moving from a build folder to /Applications), re-point it
+    /// by rewriting the plist only — the running job is left untouched and
+    /// the new path is used from the next login onward.
+    static func updatePathIfNeeded() {
+        guard isInstalled,
+              let exe = Bundle.main.executablePath,
+              let installed = installedExecutablePath(),
+              installed != exe else { return }
+        try? FileManager.default.removeItem(at: plistURL)
+        try? writePlist()
+    }
+
+    static func installedExecutablePath() -> String? {
+        guard let data = try? Data(contentsOf: plistURL),
+              let dict = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
+              let args = dict["ProgramArguments"] as? [String] else { return nil }
+        return args.first
     }
 
     static func uninstall() throws {

@@ -38,6 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if (try? LaunchAtLogin.install()) != nil {
                 log.info("LaunchAgent installed on first run")
             }
+        } else {
+            LaunchAtLogin.updatePathIfNeeded() // re-point if the app moved
         }
 
         
