@@ -1,4 +1,5 @@
 build/
+dist/
 .modcache/
 .tmp/
 .DS_Store

@@ -37,6 +37,36 @@ The app appears in the menu bar (a Wi-Fi bars icon). Click it to open the
 popover. On first launch it installs a LaunchAgent so monitoring keeps running
 after login (toggle in the popover).
 
+## Installer
+
+`./make-installer.sh` produces three distribution files in `dist/`:
+
+| File | What it is | Use |
+| --- | --- | --- |
+| `WiFiSignalMonitor-1.0.0.dmg` | Disk image with the app + an `Applications` shortcut | Copy to the other Mac, double-click, drag the app into **Applications** |
+| `WiFiSignalMonitor-1.0.0.pkg` | macOS Installer package | Copy to the other Mac, double-click — installs to `/Applications` automatically |
+| `WiFiSignalMonitor-1.0.0.zip` | Plain archive | Copy over network/USB and unzip anywhere |
+
+On the target machine:
+
+1. Install the app (DMG drag, PKG double-click, or unzip).
+2. Open the app once — it appears in the menu bar, starts recording, and
+   installs its login item (LaunchAgent) so history is kept across reboots.
+3. Add the **Wi-Fi Signal** widget: **System Settings → Desktop & Dock →
+   Widgets**.
+
+> **Gatekeeper.** The app is ad-hoc signed (no Apple Developer ID), so if the
+> files were downloaded from the internet the first launch may be blocked.
+> Right-click the app → **Open** → **Open**, or run:
+> ```bash
+> xattr -dr com.apple.quarantine /Applications/WifiSignalMonitor.app
+> ```
+> To distribute without warnings, sign with your Developer ID and re-run the
+> installer script:
+> ```bash
+> DEVELOPER_ID="Developer ID Application: Your Name (TEAMID)" ./make-installer.sh
+> ```
+
 ### Add the widget
 
 1. Keep the app running (it feeds the widget).
