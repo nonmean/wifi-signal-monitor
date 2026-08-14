@@ -35,4 +35,5 @@ extension Notification.Name {
     static let signalUpdated = Notification.Name("com.wifisignal.monitor.signalUpdated")
     static let popoverOpened = Notification.Name("com.wifisignal.monitor.popoverOpened")
     static let settingsChanged = Notification.Name("com.wifisignal.monitor.settingsChanged")
+    static let refreshRequested = Notification.Name("com.wifisignal.monitor.refreshRequested")
 }

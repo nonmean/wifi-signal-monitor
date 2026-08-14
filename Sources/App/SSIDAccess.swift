@@ -23,6 +23,7 @@ final class SSIDAccess: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        // A later sample picks up the SSID now that access is granted.
+        // The SSID becomes readable now; re-sample immediately.
+        NotificationCenter.default.post(name: .refreshRequested, object: nil)
     }
 }

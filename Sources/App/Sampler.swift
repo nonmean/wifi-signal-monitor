@@ -35,6 +35,10 @@ final class Sampler {
                                                selector: #selector(settingsChanged),
                                                name: UserDefaults.didChangeNotification,
                                                object: nil)
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(refreshRequested),
+                                               name: .refreshRequested,
+                                               object: nil)
         currentInterval = Settings.samplingInterval
         schedule(interval: TimeInterval(currentInterval))
         tick() // sample immediately on launch
@@ -52,6 +56,10 @@ final class Sampler {
         }
         RunLoop.main.add(t, forMode: .common)
         timer = t
+    }
+
+    @objc private func refreshRequested() {
+        tick() // re-sample right away (e.g. network-name toggle or location grant)
     }
 
     @objc private func settingsChanged() {

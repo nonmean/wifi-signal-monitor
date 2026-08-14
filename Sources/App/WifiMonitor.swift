@@ -13,7 +13,7 @@ enum WifiMonitor {
         if let iface = iface {
             cachedInterface = iface
             snap.interfaceName = iface.interfaceName
-            snap.ssid = iface.ssid()
+            snap.ssid = UserDefaults.standard.bool(forKey: "showNetworkName") ? iface.ssid() : nil
             let r = iface.rssiValue()
             snap.rssi = (r < 0) ? r : nil
             let n = iface.noiseMeasurement()
@@ -36,6 +36,13 @@ enum SSIDFallback {
     private static var cachedName: String?
     private static var cachedAt: TimeInterval = 0
     private static let cacheTTL: TimeInterval = 60
+
+    /// Clear the cache so the next read happens immediately (used when the
+    /// user toggles "Show network name").
+    static func invalidate() {
+        cachedName = nil
+        cachedAt = 0
+    }
 
     /// Spawning networksetup is expensive (~60 ms), so it only happens when
     /// the user enabled "Show network name" and at most once a minute.

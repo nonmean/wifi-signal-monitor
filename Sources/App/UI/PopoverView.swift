@@ -68,7 +68,9 @@ struct PopoverView: View {
             NotificationCenter.default.post(name: .settingsChanged, object: nil)
         }
         .onChange(of: showNetworkName) { _, enabled in
+            SSIDFallback.invalidate()
             if enabled { SSIDAccess.shared.requestIfNeeded() }
+            NotificationCenter.default.post(name: .refreshRequested, object: nil)
         }
         .onChange(of: launchAtLogin) { _, enabled in
             if enabled {
