@@ -69,15 +69,9 @@ struct RssiChartView: View {
         QualityBand(lo: -55, hi: -20, mid: -37.5, word: "Excellent", color: .green),
     ]
 
-    private var domain: ClosedRange<Double> {
-        guard !series.isEmpty else { return -100 ... -20 }
-        let vals = series.map(\.rssi)
-        let mn = vals.min() ?? -100
-        let mx = vals.max() ?? -20
-        let lo = max(-110, ((mn - 6) / 5) * 5)
-        let hi = min(-10, ((mx + 10) / 5) * 5)
-        return Double(lo) ... Double(hi)
-    }
+    /// Fixed quality scale: always spans the full Poor...Excellent range so the
+    /// bands and word labels are never clipped away, whatever the signal level.
+    private var domain: ClosedRange<Double> { -110 ... -20 }
 
     private var bandXRange: (start: Double, end: Double) {
         guard let first = series.first?.t, let last = series.last?.t, first != last else {
@@ -97,7 +91,7 @@ struct RssiChartView: View {
 
     var body: some View {
         let bandX = bandXRange
-        Chart(series, id: \.t) { p in
+        Chart {
             ForEach(Self.qualityBands) { band in
                 RectangleMark(
                     xStart: .value("Start", Date(timeIntervalSince1970: bandX.start)),
@@ -107,18 +101,20 @@ struct RssiChartView: View {
                 )
                 .foregroundStyle(band.color.opacity(0.10))
             }
-            LineMark(
-                x: .value("Time", Date(timeIntervalSince1970: p.t)),
-                y: .value("RSSI", p.rssi)
-            )
-            .interpolationMethod(.monotone)
-            .foregroundStyle(color)
-            .lineStyle(StrokeStyle(lineWidth: 1.6))
+            ForEach(series, id: \.t) { p in
+                LineMark(
+                    x: .value("Time", Date(timeIntervalSince1970: p.t)),
+                    y: .value("RSSI", p.rssi)
+                )
+                .interpolationMethod(.monotone)
+                .foregroundStyle(color)
+                .lineStyle(StrokeStyle(lineWidth: 1.6))
+            }
         }
         .chartYScale(domain: domain)
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                AxisGridLine().foregroundStyle(.quaternary)
+                AxisGridLine().foregroundStyle(Color.gray.opacity(0.25))
                 AxisValueLabel(format: xLabels == .weekday
                                ? .dateTime.weekday(.abbreviated)
                                : .dateTime.hour(.defaultDigits(amPM: .omitted)))
@@ -127,7 +123,7 @@ struct RssiChartView: View {
         }
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in
-                AxisGridLine().foregroundStyle(.quaternary)
+                AxisGridLine().foregroundStyle(Color.gray.opacity(0.25))
                 AxisValueLabel().font(.caption2)
             }
             AxisMarks(position: .leading, values: Self.qualityBands.map { $0.mid }) { value in
