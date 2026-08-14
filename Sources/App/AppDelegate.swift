@@ -131,14 +131,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func updateTitle() {
         guard let button = statusItem?.button else { return }
-        // Don't resize the menu-bar item while the popover is anchored to it;
-        // that nudges the open popover. Apply on close instead.
-        if popover?.isShown == true { return }
         let show = UserDefaults.standard.bool(forKey: "showDBmInMenuBar")
+        let newTitle: String
         if show, let r = model.current.rssi, r < 0 {
-            button.title = "\(r)"
+            newTitle = "\(r)"
         } else {
-            button.title = ""
+            newTitle = ""
+        }
+        guard button.title != newTitle else { return }
+        button.title = newTitle
+        // Re-anchor an open popover so it stays under the (possibly resized)
+        // menu-bar item instead of leaving a stray arrow/offset.
+        if let p = popover, p.isShown {
+            p.performClose(nil)
+            p.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
     }
 
