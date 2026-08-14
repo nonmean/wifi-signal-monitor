@@ -3,7 +3,7 @@ import Darwin
 import os
 import SwiftUI
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
     private var model: AppModel!
@@ -106,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = SignalIcon.image(rssi: model.current.rssi, connected: model.current.connected)
+        item.button?.imagePosition = .imageLeft
         item.button?.target = self
         item.button?.action = #selector(togglePopover)
         item.button?.toolTip = "WiFi Signal Monitor"
@@ -130,6 +131,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateTitle() {
         guard let button = statusItem?.button else { return }
+        // Don't resize the menu-bar item while the popover is anchored to it;
+        // that nudges the open popover. Apply on close instead.
+        if popover?.isShown == true { return }
         let show = UserDefaults.standard.bool(forKey: "showDBmInMenuBar")
         if show, let r = model.current.rssi, r < 0 {
             button.title = "\(r)"
@@ -145,7 +149,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         p.behavior = .transient
         p.contentSize = NSSize(width: 380, height: 460)
         p.contentViewController = NSHostingController(rootView: PopoverView().environmentObject(model))
+        p.delegate = self
         popover = p
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        updateTitle()
     }
 
     @objc private func togglePopover() {
