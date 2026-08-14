@@ -113,12 +113,12 @@ struct RssiChartView: View {
         (window.lowerBound.timeIntervalSince1970, window.upperBound.timeIntervalSince1970)
     }
 
-    private var visibleBands: [(mid: Double, word: String, color: Color)] {
+    private var visibleBands: [(lo: Double, hi: Double, mid: Double, word: String, color: Color)] {
         Self.qualityBands.compactMap { band in
             let lo = max(domain.lowerBound, band.lo)
             let hi = min(domain.upperBound, band.hi)
             guard lo < hi else { return nil }
-            return ((lo + hi) / 2, band.word, band.color)
+            return (lo, hi, (lo + hi) / 2, band.word, band.color)
         }
     }
 
@@ -177,14 +177,14 @@ struct RssiChartView: View {
     var body: some View {
         let bandX = bandXRange
         Chart {
-            ForEach(Self.qualityBands) { band in
+            ForEach(visibleBands, id: \.word) { vb in
                 RectangleMark(
                     xStart: .value("Start", Date(timeIntervalSince1970: bandX.start)),
                     xEnd: .value("End", Date(timeIntervalSince1970: bandX.end)),
-                    yStart: .value("Low", band.lo),
-                    yEnd: .value("High", band.hi)
+                    yStart: .value("Low", vb.lo),
+                    yEnd: .value("High", vb.hi)
                 )
-                .foregroundStyle(band.color.opacity(0.10))
+                .foregroundStyle(vb.color.opacity(0.10))
             }
             ForEach(series, id: \.t) { p in
                 LineMark(
