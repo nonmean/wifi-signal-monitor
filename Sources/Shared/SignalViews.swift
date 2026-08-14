@@ -97,13 +97,14 @@ struct RssiChartView: View {
     private var domain: ClosedRange<Double> {
         let vals = series.map(\.rssi)
         guard let mn = vals.min(), let mx = vals.max() else { return -110 ... -10 }
-        let pad = max(Double(mx - mn) * 0.5, 8)
+        let span = Double(mx - mn)
+        let pad = max(span * 0.15, 3) // tight padding so the line fills the plot
         var lo = max(-110, Double(mn) - pad)
         var hi = min(-10, Double(mx) + pad)
-        if hi - lo < 16 { // avoid over-zooming flat data
+        if hi - lo < 8 { // minimum span for a flat line
             let mid = (lo + hi) / 2
-            lo = max(-110, mid - 8)
-            hi = min(-10, mid + 8)
+            lo = max(-110, mid - 4)
+            hi = min(-10, mid + 4)
         }
         return lo ... hi
     }
