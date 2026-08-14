@@ -32,6 +32,13 @@ struct RenderChartMain {
             strong.append(SeriesPoint(t: start + Double(i) * 1800, rssi: -18 - (i % 4)))
         }
 
+        // 4-week series (2h buckets)
+        var month: [SeriesPoint] = []
+        let mStart = now - 28 * 86_400
+        for i in 0..<336 {
+            month.append(SeriesPoint(t: mStart + Double(i) * 7200, rssi: -50 + Int(14.0 * sin(Double(i) / 20.0))))
+        }
+
         // Weak-signal edge case
         var weak: [SeriesPoint] = []
         for i in 0..<336 {
@@ -61,5 +68,6 @@ struct RenderChartMain {
         render(RssiChartView(series: week, color: .cyan, xLabels: .weekday), "chart-widget.png", width: 330, height: 170)
         render(RssiChartView(series: strong, color: .blue, xLabels: .weekday), "chart-strong.png", width: 380, height: 150)
         render(RssiChartView(series: weak, color: .blue, xLabels: .weekday), "chart-weak.png", width: 380, height: 150)
+        render(RssiChartView(series: month, color: .blue, xLabels: .monthDay), "chart-month.png", width: 380, height: 150)
     }
 }

@@ -2,9 +2,34 @@ import AppKit
 import SwiftUI
 
 enum ChartRange: String, CaseIterable, Identifiable {
-    case sevenDays = "7 days"
     case twentyFourHours = "24 hours"
+    case sevenDays = "7 days"
+    case fourWeeks = "4 weeks"
     var id: String { rawValue }
+
+    var xLabels: XLabelStyle {
+        switch self {
+        case .twentyFourHours: return .hour
+        case .sevenDays: return .weekday
+        case .fourWeeks: return .monthDay
+        }
+    }
+
+    var days: Int {
+        switch self {
+        case .twentyFourHours: return 1
+        case .sevenDays: return 7
+        case .fourWeeks: return 28
+        }
+    }
+
+    var bucketSeconds: TimeInterval {
+        switch self {
+        case .twentyFourHours: return 60
+        case .sevenDays: return 1800
+        case .fourWeeks: return 7200
+        }
+    }
 }
 
 struct PopoverView: View {
@@ -126,7 +151,7 @@ struct PopoverView: View {
                 .frame(maxWidth: .infinity, minHeight: 150)
             } else {
                 RssiChartView(series: series, color: .blue,
-                              xLabels: range == .sevenDays ? .weekday : .hour)
+                              xLabels: range.xLabels)
                     .frame(height: 150)
             }
         }
@@ -139,14 +164,12 @@ struct PopoverView: View {
         let range = self.range
         let store = model.store
         let now = Date()
-        let interval: DateInterval = range == .sevenDays
-            ? DateInterval(start: now.addingTimeInterval(-86_400 * 7), end: now)
-            : DateInterval(start: now.addingTimeInterval(-86_400), end: now)
+        let interval = DateInterval(start: now.addingTimeInterval(-86_400 * Double(range.days)), end: now)
         DispatchQueue.global(qos: .userInitiated).async {
             let samples = store.loadSync(interval: interval)
             var pts = Aggregation.series(from: samples,
                                          windowStart: interval.start.timeIntervalSince1970,
-                                         bucketSeconds: range == .sevenDays ? 1800 : 60,
+                                         bucketSeconds: range.bucketSeconds,
                                          now: now.timeIntervalSince1970)
             if pts.count > 600 { pts = Aggregation.downsample(pts, to: 600) }
             let st = Aggregation.stats(from: samples)

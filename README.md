@@ -2,8 +2,8 @@
 
 A native macOS **menu-bar app** (with an optional desktop widget) that
 monitors your Wi-Fi signal strength (RSSI), records it continuously, and keeps
-**7 days** of history — with a live chart in the menu-bar popover and in the
-widget.
+**4 weeks** of history — with live charts (24 hours / 7 days / 4 weeks) in the
+menu-bar popover and in the widget.
 
 Built entirely with the Command Line Tools — **no Xcode required**.
 
@@ -11,7 +11,7 @@ Built entirely with the Command Line Tools — **no Xcode required**.
 
 - **Continuous monitoring** — samples RSSI / noise / channel / link rate via
   CoreWLAN (default every 5 s, configurable 1–60 s).
-- **7-day history** — per-day JSONL files, pruned automatically; survives
+- **4-week history** — per-day JSONL files, pruned automatically after 28 days; survives
   reboots because the app starts at login via a LaunchAgent.
 - **Readable charts** — every chart is annotated with color-coded quality
   bands and words (**Poor / Fair / Good / Excellent**) next to the dBm axis.
@@ -168,7 +168,7 @@ app triggers a refresh every 15 minutes while it is running.
 
 Data locations:
 
-- History: `~/Library/Application Support/WifiSignalMonitor/history/history-YYYY-MM-DD.jsonl`
+- History: `~/Library/Application Support/WifiSignalMonitor/history/history-YYYY-MM-DD.jsonl` (28-day retention)
 - Current snapshot: `…/WifiSignalMonitor/current.json`
 - Widget payload mirror: `~/Library/Containers/com.wifisignal.monitor.widget/Data/Library/Application Support/WifiSignalMonitor/summary.json`
 - LaunchAgent: `~/Library/LaunchAgents/com.wifisignal.monitor.plist`

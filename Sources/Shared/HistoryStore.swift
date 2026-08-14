@@ -4,7 +4,9 @@ import os
 /// Append-only per-day JSONL history with 7-day retention, plus the small
 /// JSON payloads the widget reads.
 final class HistoryStore {
-    static let retentionDays: Int = 7
+    static let retentionDays: Int = 28
+    /// Window aggregated for the widget payload (widget charts stay at 7 days).
+    static let summaryDays: Int = 7
 
     let dir: URL
     private var lastPrune: TimeInterval = 0
@@ -117,7 +119,7 @@ final class HistoryStore {
 
     /// Aggregate the last 7 days and write `summary.json` (app + widget mirror).
     func writeSummary(now: Date = Date()) {
-        let start = now.addingTimeInterval(-Double(Self.retentionDays) * 86_400)
+        let start = now.addingTimeInterval(-Double(Self.summaryDays) * 86_400)
         let samples = loadSync(interval: DateInterval(start: start, end: now))
         let series = Aggregation.series(from: samples,
                                         windowStart: start.timeIntervalSince1970,

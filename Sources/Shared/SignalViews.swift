@@ -2,7 +2,15 @@ import Charts
 import SwiftUI
 
 enum XLabelStyle {
-    case weekday, hour
+    case weekday, hour, monthDay
+
+    func format(_ date: Date) -> String {
+        switch self {
+        case .weekday: return date.formatted(.dateTime.weekday(.abbreviated))
+        case .hour: return date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)))
+        case .monthDay: return date.formatted(.dateTime.month(.abbreviated).day())
+        }
+    }
 }
 
 /// 4-bar Wi-Fi signal strength indicator.
@@ -113,12 +121,16 @@ struct RssiChartView: View {
         }
         .chartYScale(domain: domain)
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+            // Content-closure labels (not AxisValueLabel(format:)) — the
+            // format-based initializer double-renders labels on Date axes.
+            AxisMarks(values: .automatic(desiredCount: 4)) { value in
                 AxisGridLine().foregroundStyle(Color.gray.opacity(0.25))
-                AxisValueLabel(format: xLabels == .weekday
-                               ? .dateTime.weekday(.abbreviated)
-                               : .dateTime.hour(.defaultDigits(amPM: .omitted)))
-                    .font(.caption2)
+                AxisValueLabel {
+                    if let d = value.as(Date.self) {
+                        Text(xLabels.format(d))
+                            .font(.caption2)
+                    }
+                }
             }
         }
         .chartYAxis {
