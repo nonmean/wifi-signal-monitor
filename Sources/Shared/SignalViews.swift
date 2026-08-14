@@ -89,14 +89,14 @@ struct RssiChartView: View {
         QualityBand(lo: -110, hi: -85, mid: -97.5, word: "Poor", color: .red),
         QualityBand(lo: -85, hi: -72, mid: -78.5, word: "Fair", color: .orange),
         QualityBand(lo: -72, hi: -55, mid: -63.5, word: "Good", color: .yellow),
-        QualityBand(lo: -55, hi: -20, mid: -37.5, word: "Excellent", color: .green),
+        QualityBand(lo: -55, hi: -10, mid: -37.5, word: "Excellent", color: .green),
     ]
 
     /// Centered on the data with padding so the line sits in the middle of
     /// the plot, clamped to the plausible signal range.
     private var domain: ClosedRange<Double> {
         let vals = series.map(\.rssi)
-        guard let mn = vals.min(), let mx = vals.max() else { return -110 ... -20 }
+        guard let mn = vals.min(), let mx = vals.max() else { return -110 ... -10 }
         let pad = max(Double(mx - mn) * 0.5, 8)
         var lo = max(-110, Double(mn) - pad)
         var hi = min(-10, Double(mx) + pad)
