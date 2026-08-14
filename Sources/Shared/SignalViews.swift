@@ -7,7 +7,11 @@ enum XLabelStyle {
     func format(_ date: Date) -> String {
         switch self {
         case .weekday: return date.formatted(.dateTime.weekday(.abbreviated))
-        case .hour: return date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)))
+        case .hour:
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.dateFormat = "HH:00"
+            return f.string(from: date)
         case .monthDay: return date.formatted(.dateTime.month(.abbreviated).day())
         }
     }
@@ -89,7 +93,7 @@ struct RssiChartView: View {
         guard let first = series.first?.t, let last = series.last?.t, first != last else {
             return (0, 0)
         }
-        let pad = max((last - first) / 10, 1800)
+        let pad = max((last - first) / 100, 60)
         return (first - pad, last + pad)
     }
 
@@ -113,7 +117,7 @@ struct RssiChartView: View {
         let step: TimeInterval
         switch xLabels {
         case .hour:
-            start = cal.dateInterval(of: .hour, for: first)?.start ?? first
+            start = cal.startOfDay(for: first) // round hours: 00, 06, 12, 18
             step = 6 * 3600
         case .weekday:
             start = cal.startOfDay(for: first)
