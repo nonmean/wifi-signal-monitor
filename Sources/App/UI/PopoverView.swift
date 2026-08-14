@@ -54,7 +54,7 @@ struct PopoverView: View {
             settingsSection
         }
         .padding(16)
-        .frame(width: 380)
+        .frame(width: 380, height: 460)
         .onAppear { reloadChart(force: true) }
         .onReceive(NotificationCenter.default.publisher(for: .signalUpdated)) { _ in
             reloadChart(force: false)
@@ -93,6 +93,7 @@ struct PopoverView: View {
                 Text(statusLine)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {

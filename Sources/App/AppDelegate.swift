@@ -143,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupPopover() {
         let p = NSPopover()
         p.behavior = .transient
-        p.contentSize = NSSize(width: 380, height: 520)
+        p.contentSize = NSSize(width: 380, height: 460)
         p.contentViewController = NSHostingController(rootView: PopoverView().environmentObject(model))
         popover = p
     }

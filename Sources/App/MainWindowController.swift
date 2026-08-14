@@ -19,7 +19,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
             let w = NSWindow(contentViewController: host)
             w.title = "WiFi Signal Monitor"
             w.styleMask = [.titled, .closable, .miniaturizable]
-            w.setContentSize(NSSize(width: 384, height: 560))
+            w.setContentSize(NSSize(width: 384, height: 460))
             w.isReleasedWhenClosed = false
             w.delegate = self
             if let screen = NSScreen.main {
