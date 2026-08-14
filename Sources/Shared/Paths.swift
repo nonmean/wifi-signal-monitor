@@ -29,6 +29,18 @@ enum Paths {
     static var widgetCurrentFile: URL { widgetDataDir.appendingPathComponent("current.json") }
     static var widgetSummaryFile: URL { widgetDataDir.appendingPathComponent("summary.json") }
 
+    static var lockFile: URL {
+        appSupportDir.appendingPathComponent("instance.lock")
+    }
+
+    static var commandDir: URL {
+        appSupportDir.appendingPathComponent("commands", isDirectory: true)
+    }
+
+    static var statusFile: URL {
+        appSupportDir.appendingPathComponent("command-status.json")
+    }
+
     static var launchAgentPlist: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents/\(appBundleID).plist", isDirectory: false)

@@ -1,8 +1,9 @@
 # WiFi Signal Monitor
 
-A native macOS menu-bar app **and** desktop widget that monitors your Wi-Fi
-signal strength (RSSI), records it continuously, and keeps **7 days** of
-history — with a live chart in both the menu-bar popover and the widget.
+A native macOS **desktop widget** that monitors your Wi-Fi signal strength
+(RSSI), records it continuously, and keeps **7 days** of history. The app
+itself runs hidden in the background (no menu bar icon, no Dock icon) and only
+exists to feed the widget; the widget on your desktop is the interface.
 
 Built entirely with the Command Line Tools — **no Xcode required**.
 
@@ -14,11 +15,13 @@ Built entirely with the Command Line Tools — **no Xcode required**.
   reboots because the app starts at login via a LaunchAgent.
 - **Readable charts** — every chart is annotated with color-coded quality
   bands and words (**Poor / Fair / Good / Excellent**) next to the dBm axis.
-- **Menu bar widget** — colored 4-bar signal icon (green/yellow/orange/red),
-  optional dBm readout, popover with live stats + 7-day / 24-hour chart.
-- **Desktop / Notification Center widget** — WidgetKit extension showing
-  current signal plus a 7-day history chart (small / medium / large /
-  accessory sizes). The app refreshes the widget's timeline while it runs.
+- **Desktop widget** — WidgetKit extension showing current signal plus a
+  7-day history chart (small / medium / large). The hidden background app
+  refreshes the widget's timeline while it runs.
+- **Headless by default** — no menu bar icon and no Dock icon; the app runs
+  invisibly (LaunchAgent) so the widget always has fresh data. The chart
+  window and settings are available on demand via the CLI (`--show`), or the
+  menu bar icon can be re-enabled with `--set-menu-bar on`.
 - **No sandbox headaches** — the app is unsandboxed and mirrors a small JSON
   summary into the widget's own container, which is the only place a sandboxed
   widget may read.
@@ -35,9 +38,15 @@ Built entirely with the Command Line Tools — **no Xcode required**.
 open build/WifiSignalMonitor.app
 ```
 
-The app appears in the menu bar (a Wi-Fi bars icon). Click it to open the
-popover. On first launch it installs a LaunchAgent so monitoring keeps running
-after login (toggle in the popover).
+The app starts hidden — the widget on your desktop is the interface. On
+first launch it installs a LaunchAgent so monitoring keeps running after
+login. Open the chart window anytime with:
+
+```bash
+build/WifiSignalMonitor.app/Contents/MacOS/WifiSignalMonitor --show
+```
+
+(or, after installing to `/Applications`: `/Applications/WifiSignalMonitor.app/Contents/MacOS/WifiSignalMonitor --show`)
 
 ## Resource usage & sampling rate
 
@@ -108,6 +117,28 @@ On the target machine:
 > ```bash
 > DEVELOPER_ID="Developer ID Application: Your Name (TEAMID)" ./make-installer.sh
 > ```
+
+### Managing the background agent (CLI)
+
+The app binary doubles as a small CLI:
+
+| Command | Effect |
+| --- | --- |
+| `... --status` | JSON: running state, current signal, history, settings |
+| `... --show` | Open the chart/settings window (on the running instance) |
+| `... --quit` | Stop the background app (until next login/launch) |
+| `... --set-interval <secs>` | Change sampling rate (1–600) |
+| `... --set-login on\|off` | Install/remove the launch-at-login agent |
+| `... --set-menu-bar on\|off` | Show/hide the legacy menu bar icon |
+
+Example:
+
+```bash
+APP=/Applications/WifiSignalMonitor.app/Contents/MacOS/WifiSignalMonitor
+"$APP" --status
+"$APP" --set-interval 30
+"$APP" --show
+```
 
 ### Add the widget
 

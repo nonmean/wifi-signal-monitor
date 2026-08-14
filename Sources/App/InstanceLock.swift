@@ -4,8 +4,13 @@ import Foundation
 /// PID-file based single-instance guard. The LaunchAgent can start a copy at
 /// login while the user also opens the app manually; only one may sample.
 enum InstanceLock {
-    private static var url: URL {
-        Paths.appSupportDir.appendingPathComponent("instance.lock")
+    static var url: URL { Paths.lockFile }
+
+    /// True when a live process holds the lock (used by the CLI).
+    static func isLockedByLiveProcess() -> Bool {
+        guard let data = try? String(contentsOf: url, encoding: .utf8),
+              let pid = Int(data.trimmingCharacters(in: .whitespacesAndNewlines)) else { return false }
+        return processAlive(pid)
     }
 
     /// Returns true if this process may run (takes over the lock), false if a

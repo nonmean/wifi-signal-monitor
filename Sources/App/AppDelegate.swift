@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var popover: NSPopover?
     private var model: AppModel!
     private var sampler: Sampler!
+    private var commandCenter: CommandCenter!
+    private var windowController: MainWindowController!
     private let log = Logger(subsystem: "com.wifisignal.monitor", category: "app")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -27,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "showNetworkName": false,
             "launchAtLogin": true,
             "launchAtLoginInitialized": false,
+            "menuBarEnabled": false, // widget-first: no top-bar icon by default
         ])
 
         if !UserDefaults.standard.bool(forKey: "launchAtLoginInitialized") {
@@ -39,21 +42,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         
         model = AppModel()
-        setupStatusItem()
+        if UserDefaults.standard.bool(forKey: "menuBarEnabled") {
+            setupStatusItem()
+        }
         setupPopover()
+        windowController = MainWindowController(model: model)
         sampler = Sampler(model: model)
         sampler.start()
+
+        commandCenter = CommandCenter(appDelegate: self)
+        commandCenter.start()
 
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(settingsChanged),
                                                name: .settingsChanged,
                                                object: nil)
-        log.info("WiFi Signal Monitor started (sampling every \(Settings.samplingInterval)s)")
+        if AppFlags.openWindow {
+            DispatchQueue.main.async { self.showMainWindow() }
+        }
+        log.info("started \(UserDefaults.standard.bool(forKey: "menuBarEnabled") ? "(menu bar mode)" : "(headless — desktop widget mode)"); sampling every \(Settings.samplingInterval)s")
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         sampler?.stop()
         InstanceLock.release()
+    }
+
+    // MARK: - Commands (from CLI) and main window
+
+    func handle(command: Command) {
+        switch command.action {
+        case "showWindow":
+            log.info("command: show window")
+            showMainWindow()
+        case "quit":
+            log.info("command: quit")
+            NSApp.terminate(nil)
+        case "menuBar":
+            UserDefaults.standard.set(command.enabled ?? false, forKey: "menuBarEnabled")
+            rebuildStatusItem()
+        default:
+            log.warning("unknown command: \(command.action)")
+        }
+    }
+
+    func showMainWindow() {
+        windowController.show()
+    }
+
+    private func rebuildStatusItem() {
+        if UserDefaults.standard.bool(forKey: "menuBarEnabled") {
+            if statusItem == nil { setupStatusItem() }
+        } else if let item = statusItem {
+            NSStatusBar.system.removeStatusItem(item)
+            statusItem = nil
+        }
     }
 
     // MARK: - Status item
