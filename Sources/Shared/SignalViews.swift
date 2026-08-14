@@ -107,13 +107,6 @@ struct RssiChartView: View {
                 )
                 .foregroundStyle(band.color.opacity(0.10))
             }
-            AreaMark(
-                x: .value("Time", Date(timeIntervalSince1970: p.t)),
-                y: .value("RSSI", p.rssi)
-            )
-            .interpolationMethod(.monotone)
-            .foregroundStyle(LinearGradient(colors: [color.opacity(0.35), color.opacity(0.02)],
-                                            startPoint: .top, endPoint: .bottom))
             LineMark(
                 x: .value("Time", Date(timeIntervalSince1970: p.t)),
                 y: .value("RSSI", p.rssi)
