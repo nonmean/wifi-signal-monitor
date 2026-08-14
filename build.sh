@@ -34,7 +34,9 @@ cp Resources/WidgetInfo.plist "$APPEX/Contents/Info.plist"
 cp "$BUILD/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 echo "==> Signing (ad-hoc)"
-codesign --force --sign - "$APPEX"
+# The widget extension MUST carry the app-sandbox entitlement — PlugInKit
+# rejects unsandboxed plug-ins, which keeps the widget out of the gallery.
+codesign --force --sign - --entitlements Resources/WidgetEntitlements.plist "$APPEX"
 codesign --force --sign - "$APP"
 
 echo ""
