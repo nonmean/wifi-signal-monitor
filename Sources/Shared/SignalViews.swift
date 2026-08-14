@@ -77,9 +77,13 @@ struct RssiChartView: View {
         QualityBand(lo: -55, hi: -20, mid: -37.5, word: "Excellent", color: .green),
     ]
 
-    /// Fixed quality scale: always spans the full Poor...Excellent range so the
-    /// bands and word labels are never clipped away, whatever the signal level.
-    private var domain: ClosedRange<Double> { -110 ... -20 }
+    /// Fixed bottom at the Poor edge; the top adapts so the strongest sample
+    /// keeps ~10 dB of headroom instead of hugging the plot edge (bands and
+    /// word labels stay fixed at their quality positions).
+    private var domain: ClosedRange<Double> {
+        let top = (series.map(\.rssi).max() ?? -20) + 10
+        return -110 ... max(Double(top), -20)
+    }
 
     private var bandXRange: (start: Double, end: Double) {
         guard let first = series.first?.t, let last = series.last?.t, first != last else {
@@ -95,6 +99,40 @@ struct RssiChartView: View {
 
     private func bandColor(for value: Double) -> Color {
         Self.qualityBands.first { abs($0.mid - value) < 0.01 }?.color ?? .secondary
+    }
+
+    /// Explicit day/hour-aligned ticks so labels are always distinct
+    /// (e.g. every 2 days at midnight for the week view) instead of whatever
+    /// the automatic tick picker happens to choose.
+    private var xTicks: [Date] {
+        guard let firstT = series.first?.t, let lastT = series.last?.t else { return [] }
+        let cal = Calendar.current
+        let first = Date(timeIntervalSince1970: firstT)
+        let last = Date(timeIntervalSince1970: lastT)
+        let start: Date
+        let step: TimeInterval
+        switch xLabels {
+        case .hour:
+            start = cal.dateInterval(of: .hour, for: first)?.start ?? first
+            step = 6 * 3600
+        case .weekday:
+            start = cal.startOfDay(for: first)
+            step = 2 * 86_400
+        case .monthDay:
+            start = cal.startOfDay(for: first)
+            step = 7 * 86_400
+        }
+        var ticks: [Date] = []
+        var t = start
+        while t <= last {
+            if t >= first { ticks.append(t) } // only ticks inside the data span
+            t = t.addingTimeInterval(step)
+        }
+        if ticks.count > 4 { // keep at most 4 evenly spaced ticks
+            let idx = [0, ticks.count / 3, ticks.count * 2 / 3, ticks.count - 1]
+            ticks = idx.map { ticks[$0] }
+        }
+        return ticks.isEmpty ? [first] : ticks
     }
 
     var body: some View {
@@ -121,9 +159,7 @@ struct RssiChartView: View {
         }
         .chartYScale(domain: domain)
         .chartXAxis {
-            // Content-closure labels (not AxisValueLabel(format:)) — the
-            // format-based initializer double-renders labels on Date axes.
-            AxisMarks(values: .automatic(desiredCount: 4)) { value in
+            AxisMarks(values: xTicks) { value in
                 AxisGridLine().foregroundStyle(Color.gray.opacity(0.25))
                 AxisValueLabel {
                     if let d = value.as(Date.self) {
