@@ -120,7 +120,7 @@ struct RssiChartView: View {
             start = cal.startOfDay(for: first) // round hours: 00, 06, 12, 18
             step = 6 * 3600
         case .weekday:
-            start = cal.startOfDay(for: first)
+            start = first // relative to the data start -> 4 labels across 7 days
             step = 2 * 86_400
         case .monthDay:
             start = cal.startOfDay(for: first)
@@ -132,8 +132,14 @@ struct RssiChartView: View {
             if t >= first { ticks.append(t) } // only ticks inside the data span
             t = t.addingTimeInterval(step)
         }
-        if ticks.count > 4 { // keep at most 4 evenly spaced ticks
-            let idx = [0, ticks.count / 3, ticks.count * 2 / 3, ticks.count - 1]
+        // A 24 h span can contain the same clock hour twice (e.g. two 18:00s a
+        // day apart); drop repeats so every label is unique.
+        var seen = Set<String>()
+        ticks = ticks.filter { seen.insert(xLabels.format($0)).inserted }
+        // Keep at most 4, evenly spaced.
+        if ticks.count > 4 {
+            let n = ticks.count
+            let idx = (0..<4).map { min(n - 1, Int((Double($0) / 3.0 * Double(n - 1)).rounded())) }
             ticks = idx.map { ticks[$0] }
         }
         return ticks.isEmpty ? [first] : ticks
