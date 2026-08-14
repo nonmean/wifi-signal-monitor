@@ -118,7 +118,7 @@ struct PopoverView: View {
                 VStack(spacing: 6) {
                     Text("No signal history yet")
                         .font(.callout)
-                    Text("Samples are recorded every \(samplingInterval) s while the app runs.")
+                    Text("Samples are recorded every \(intervalLabel(samplingInterval)) while the app runs.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -171,6 +171,9 @@ struct PopoverView: View {
                     Text("10 s").tag(10)
                     Text("30 s").tag(30)
                     Text("60 s").tag(60)
+                    Text("3 min").tag(180)
+                    Text("5 min").tag(300)
+                    Text("10 min").tag(600)
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()

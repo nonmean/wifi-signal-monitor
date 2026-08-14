@@ -104,6 +104,11 @@ func formatRSSI(_ rssi: Int?) -> String {
     return "\(r) dBm"
 }
 
+func intervalLabel(_ seconds: Int) -> String {
+    if seconds >= 60 { return "\(seconds / 60) min" }
+    return "\(seconds) s"
+}
+
 func formatRate(_ rate: Double?) -> String {
     guard let r = rate, r > 0 else { return "—" }
     if r >= 1000 { return String(format: "%.1f Gb/s", r / 1000) }

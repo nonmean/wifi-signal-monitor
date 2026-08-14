@@ -45,11 +45,29 @@ struct SignalBarsView: View {
     }
 }
 
-/// Line + area chart of an RSSI time series.
+/// Line + area chart of an RSSI time series with color-coded quality bands
+/// and human-readable quality labels ("Poor" ... "Excellent") on the leading
+/// axis, next to the numeric dBm axis.
 struct RssiChartView: View {
     var series: [SeriesPoint]
     var color: Color = .blue
     var xLabels: XLabelStyle = .weekday
+
+    private struct QualityBand: Identifiable {
+        let lo: Double
+        let hi: Double
+        let mid: Double
+        let word: String
+        let color: Color
+        var id: String { word }
+    }
+
+    private static let qualityBands: [QualityBand] = [
+        QualityBand(lo: -110, hi: -85, mid: -97.5, word: "Poor", color: .red),
+        QualityBand(lo: -85, hi: -72, mid: -78.5, word: "Fair", color: .orange),
+        QualityBand(lo: -72, hi: -55, mid: -63.5, word: "Good", color: .yellow),
+        QualityBand(lo: -55, hi: -20, mid: -37.5, word: "Excellent", color: .green),
+    ]
 
     private var domain: ClosedRange<Double> {
         guard !series.isEmpty else { return -100 ... -20 }
@@ -61,8 +79,34 @@ struct RssiChartView: View {
         return Double(lo) ... Double(hi)
     }
 
+    private var bandXRange: (start: Double, end: Double) {
+        guard let first = series.first?.t, let last = series.last?.t, first != last else {
+            return (0, 0)
+        }
+        let pad = max((last - first) / 10, 1800)
+        return (first - pad, last + pad)
+    }
+
+    private func word(for value: Double) -> String {
+        Self.qualityBands.first { abs($0.mid - value) < 0.01 }?.word ?? ""
+    }
+
+    private func bandColor(for value: Double) -> Color {
+        Self.qualityBands.first { abs($0.mid - value) < 0.01 }?.color ?? .secondary
+    }
+
     var body: some View {
+        let bandX = bandXRange
         Chart(series, id: \.t) { p in
+            ForEach(Self.qualityBands) { band in
+                RectangleMark(
+                    xStart: .value("Start", Date(timeIntervalSince1970: bandX.start)),
+                    xEnd: .value("End", Date(timeIntervalSince1970: bandX.end)),
+                    yStart: .value("Low", band.lo),
+                    yEnd: .value("High", band.hi)
+                )
+                .foregroundStyle(band.color.opacity(0.10))
+            }
             AreaMark(
                 x: .value("Time", Date(timeIntervalSince1970: p.t)),
                 y: .value("RSSI", p.rssi)
@@ -93,6 +137,14 @@ struct RssiChartView: View {
                 AxisGridLine().foregroundStyle(.quaternary)
                 AxisValueLabel().font(.caption2)
             }
+            AxisMarks(position: .leading, values: Self.qualityBands.map { $0.mid }) { value in
+                AxisValueLabel {
+                    Text(word(for: value.as(Double.self) ?? 0))
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundStyle(bandColor(for: value.as(Double.self) ?? 0))
+                }
+            }
         }
     }
 }
+

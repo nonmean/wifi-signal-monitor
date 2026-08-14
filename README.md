@@ -12,6 +12,8 @@ Built entirely with the Command Line Tools — **no Xcode required**.
   CoreWLAN (default every 5 s, configurable 1–60 s).
 - **7-day history** — per-day JSONL files, pruned automatically; survives
   reboots because the app starts at login via a LaunchAgent.
+- **Readable charts** — every chart is annotated with color-coded quality
+  bands and words (**Poor / Fair / Good / Excellent**) next to the dBm axis.
 - **Menu bar widget** — colored 4-bar signal icon (green/yellow/orange/red),
   optional dBm readout, popover with live stats + 7-day / 24-hour chart.
 - **Desktop / Notification Center widget** — WidgetKit extension showing
@@ -62,12 +64,15 @@ Estimated steady-state cost by rate (sampling + the once-a-minute summary):
 | 15 s | 5,760 | ~0.6 MB | ~0.25 % | good laptop / battery balance |
 | 30 s | 2,880 | ~0.3 MB | ~0.15 % | recommended on battery |
 | 60 s | 1,440 | ~0.16 MB | ~0.06 % | minimal cost; 24-hour chart gets coarse |
+| 3 min | 480 | ~0.05 MB | ~0.02 % | light; long-term trends |
+| 5 min | 288 | ~0.03 MB | ~0.01 % | very light |
+| 10 min | 144 | ~0.02 MB | ~0.01 % | minimal footprint; long-term only |
 
 Things that affect the numbers:
 
 - The **widget's 7-day chart uses 30-minute buckets**, so it looks identical at
   any rate; only the popover's 24-hour chart (1-minute buckets) benefits from
-  faster sampling.
+  faster sampling — at 60 s+ rates it shows one point per minute or less.
 - The once-a-minute **summary reload cost scales with history size**, which is
   why 1 s sampling is expensive: it re-decodes ~600k samples per minute.
 - **Energy:** every timer tick wakes the CPU. At 1–5 s the CPU rarely idles
