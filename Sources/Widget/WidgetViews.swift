@@ -92,7 +92,8 @@ struct MediumSignalView: View {
             }
             Spacer(minLength: 4)
             if !last24h.isEmpty {
-                RssiChartView(series: last24h, color: .cyan, xLabels: .hour)
+                RssiChartView(series: last24h, color: .cyan, xLabels: .hour,
+                              timeRange: Date().addingTimeInterval(-86_400) ... Date())
                     .frame(maxWidth: .infinity)
             }
         }
@@ -128,7 +129,8 @@ struct LargeSignalView: View {
                 .foregroundStyle(.secondary)
             }
             if !summary.series.isEmpty {
-                RssiChartView(series: summary.series, color: .cyan, xLabels: .weekday)
+                RssiChartView(series: summary.series, color: .cyan, xLabels: .weekday,
+                              timeRange: Date().addingTimeInterval(-7 * 86_400) ... Date())
                     .frame(minHeight: 90)
             }
             Text(updatedText)

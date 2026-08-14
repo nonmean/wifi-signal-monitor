@@ -64,6 +64,17 @@ struct RssiChartView: View {
     var series: [SeriesPoint]
     var color: Color = .blue
     var xLabels: XLabelStyle = .weekday
+    /// Full time window to display; defaults to the data extent when nil.
+    var timeRange: ClosedRange<Date>? = nil
+
+    private var window: ClosedRange<Date> {
+        if let tr = timeRange { return tr }
+        if let f = series.first?.t, let l = series.last?.t {
+            return Date(timeIntervalSince1970: f) ... Date(timeIntervalSince1970: l)
+        }
+        let now = Date()
+        return now.addingTimeInterval(-86_400) ... now
+    }
 
     private struct QualityBand: Identifiable {
         let lo: Double
@@ -90,11 +101,7 @@ struct RssiChartView: View {
     }
 
     private var bandXRange: (start: Double, end: Double) {
-        guard let first = series.first?.t, let last = series.last?.t, first != last else {
-            return (0, 0)
-        }
-        let pad = max((last - first) / 100, 60)
-        return (first - pad, last + pad)
+        (window.lowerBound.timeIntervalSince1970, window.upperBound.timeIntervalSince1970)
     }
 
     private func word(for value: Double) -> String {
@@ -109,10 +116,9 @@ struct RssiChartView: View {
     /// (e.g. every 2 days at midnight for the week view) instead of whatever
     /// the automatic tick picker happens to choose.
     private var xTicks: [Date] {
-        guard let firstT = series.first?.t, let lastT = series.last?.t else { return [] }
         let cal = Calendar.current
-        let first = Date(timeIntervalSince1970: firstT)
-        let last = Date(timeIntervalSince1970: lastT)
+        let first = window.lowerBound
+        let last = window.upperBound
         let start: Date
         let step: TimeInterval
         switch xLabels {
@@ -133,9 +139,14 @@ struct RssiChartView: View {
             t = t.addingTimeInterval(step)
         }
         // A 24 h span can contain the same clock hour twice (e.g. two 18:00s a
-        // day apart); drop repeats so every label is unique.
+        // day apart); keep the later one so the axis reads left-to-right.
         var seen = Set<String>()
-        ticks = ticks.filter { seen.insert(xLabels.format($0)).inserted }
+        var unique: [Date] = []
+        for tick in ticks.reversed() {
+            let label = xLabels.format(tick)
+            if !seen.contains(label) { unique.append(tick); seen.insert(label) }
+        }
+        ticks = unique.reversed()
         // Keep at most 4, evenly spaced.
         if ticks.count > 4 {
             let n = ticks.count
@@ -167,6 +178,7 @@ struct RssiChartView: View {
                 .lineStyle(StrokeStyle(lineWidth: 1.6))
             }
         }
+        .chartXScale(domain: window)
         .chartYScale(domain: domain)
         .chartXAxis {
             AxisMarks(values: xTicks) { value in

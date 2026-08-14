@@ -32,6 +32,13 @@ struct RenderChartMain {
             strong.append(SeriesPoint(t: start + Double(i) * 1800, rssi: -18 - (i % 4)))
         }
 
+        // Short data (13h) in a full 24h window — mimics a fresh install
+        var short: [SeriesPoint] = []
+        let sStart = now - 13 * 3600
+        for i in 0..<130 {
+            short.append(SeriesPoint(t: sStart + Double(i) * 360, rssi: -45 + Int(8.0 * sin(Double(i) / 12.0))))
+        }
+
         // 4-week series (2h buckets)
         var month: [SeriesPoint] = []
         let mStart = now - 28 * 86_400
@@ -69,5 +76,7 @@ struct RenderChartMain {
         render(RssiChartView(series: strong, color: .blue, xLabels: .weekday), "chart-strong.png", width: 380, height: 150)
         render(RssiChartView(series: weak, color: .blue, xLabels: .weekday), "chart-weak.png", width: 380, height: 150)
         render(RssiChartView(series: month, color: .blue, xLabels: .monthDay), "chart-month.png", width: 380, height: 150)
+        render(RssiChartView(series: short, color: .blue, xLabels: .hour,
+                             timeRange: Date().addingTimeInterval(-86_400) ... Date()), "chart-short.png", width: 380, height: 150)
     }
 }

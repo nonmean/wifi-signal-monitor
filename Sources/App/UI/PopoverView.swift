@@ -151,10 +151,16 @@ struct PopoverView: View {
                 .frame(maxWidth: .infinity, minHeight: 150)
             } else {
                 RssiChartView(series: series, color: .blue,
-                              xLabels: range.xLabels)
+                              xLabels: range.xLabels,
+                              timeRange: chartWindow)
                     .frame(height: 150)
             }
         }
+    }
+
+    private var chartWindow: ClosedRange<Date> {
+        let now = Date()
+        return now.addingTimeInterval(-86_400 * Double(range.days)) ... now
     }
 
     private func reloadChart(force: Bool) {
