@@ -2,12 +2,16 @@ import CoreWLAN
 import Foundation
 
 enum WifiMonitor {
+    private static let client = CWWiFiClient.shared()
+    private static var cachedInterface: CWInterface?
     /// Read the current Wi-Fi state from the system (CoreWLAN, with a
     /// `networksetup` fallback for the network name).
     static func snapshot() -> NetworkSnapshot {
         var snap = NetworkSnapshot()
 
-        if let iface = CWWiFiClient.shared().interface() {
+        let iface = cachedInterface ?? client.interface()
+        if let iface = iface {
+            cachedInterface = iface
             snap.interfaceName = iface.interfaceName
             snap.ssid = iface.ssid()
             let r = iface.rssiValue()
@@ -29,19 +33,36 @@ enum WifiMonitor {
 }
 
 enum SSIDFallback {
+    private static var cachedName: String?
+    private static var cachedAt: TimeInterval = 0
+    private static let cacheTTL: TimeInterval = 60
+
+    /// Spawning networksetup is expensive (~60 ms), so it only happens when
+    /// the user enabled "Show network name" and at most once a minute.
     static func read(interface: String) -> String? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/sbin/networksetup")
-        p.arguments = ["-getairportnetwork", interface]
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = Pipe()
-        do { try p.run() } catch { return nil }
-        p.waitUntilExit()
-        guard let data = try? out.fileHandleForReading.readToEnd(),
-              let text = String(data: data, encoding: .utf8),
-              let range = text.range(of: "Current Wi-Fi Network: ") else { return nil }
-        let name = text[range.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? nil : name
+        let now = Date().timeIntervalSince1970
+        if now - cachedAt < cacheTTL { return cachedName }
+
+        var name: String?
+        if UserDefaults.standard.bool(forKey: "showNetworkName") {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/sbin/networksetup")
+            p.arguments = ["-getairportnetwork", interface]
+            let out = Pipe()
+            p.standardOutput = out
+            p.standardError = Pipe()
+            do { try p.run() } catch { return nil }
+            p.waitUntilExit()
+            if let data = try? out.fileHandleForReading.readToEnd(),
+               let text = String(data: data, encoding: .utf8),
+               let range = text.range(of: "Current Wi-Fi Network: ") {
+                name = text[range.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+                if name?.isEmpty ?? true { name = nil }
+            }
+        }
+        cachedName = name
+        cachedAt = now
+        return name
     }
 }
+

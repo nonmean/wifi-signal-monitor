@@ -37,6 +37,43 @@ The app appears in the menu bar (a Wi-Fi bars icon). Click it to open the
 popover. On first launch it installs a LaunchAgent so monitoring keeps running
 after login (toggle in the popover).
 
+## Resource usage & sampling rate
+
+Measured on this machine (macOS 26, arm64) with the bundled benchmark
+(`scripts/bench.swift`; run it yourself with `scripts/bench.sh`):
+
+| Operation (per sample) | Cost |
+| --- | --- |
+| Wi-Fi snapshot (CoreWLAN) | ~7 ms |
+| History append (JSONL) | ~95 µs |
+| `current.json` write | ~250 µs |
+| 7-day summary reload + aggregate (once a minute, background queue) | ~366 ms at 5 s sampling · ~30 ms at 60 s |
+
+> The SSID `networksetup` fallback used to spawn a subprocess (~66 ms) on
+> every sample; it is now gated behind *Show network name* and cached for a
+> minute, so the default build never pays that cost.
+
+Estimated steady-state cost by rate (sampling + the once-a-minute summary):
+
+| Rate | Samples/day | Disk/day | CPU (est.) | Notes |
+| --- | --- | --- | --- | --- |
+| 1 s | 86,400 | ~9.5 MB | ~3–4 % | overkill unless you want 1-second charts |
+| 5 s (default) | 17,280 | ~1.9 MB | ~0.7 % | best detail for the 24-hour chart |
+| 15 s | 5,760 | ~0.6 MB | ~0.25 % | good laptop / battery balance |
+| 30 s | 2,880 | ~0.3 MB | ~0.15 % | recommended on battery |
+| 60 s | 1,440 | ~0.16 MB | ~0.06 % | minimal cost; 24-hour chart gets coarse |
+
+Things that affect the numbers:
+
+- The **widget's 7-day chart uses 30-minute buckets**, so it looks identical at
+  any rate; only the popover's 24-hour chart (1-minute buckets) benefits from
+  faster sampling.
+- The once-a-minute **summary reload cost scales with history size**, which is
+  why 1 s sampling is expensive: it re-decodes ~600k samples per minute.
+- **Energy:** every timer tick wakes the CPU. At 1–5 s the CPU rarely idles
+  deeply; at 30–60 s the Mac can sleep between samples (better battery life on
+  laptops).
+
 ## Installer
 
 `./make-installer.sh` produces three distribution files in `dist/`:

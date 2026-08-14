@@ -7,6 +7,7 @@ final class HistoryStore {
     static let retentionDays: Int = 7
 
     let dir: URL
+    private var lastPrune: TimeInterval = 0
     private let log = Logger(subsystem: "com.wifisignal.monitor", category: "history")
     private let queue = DispatchQueue(label: "com.wifisignal.monitor.history", qos: .utility)
     private let encoder = JSONEncoder()
@@ -48,8 +49,13 @@ final class HistoryStore {
     }
 
     /// Delete day files older than `retentionDays`.
+    /// Delete day files older than retentionDays. Directory scans are
+    /// throttled to once a minute (they run on every append otherwise).
     private func prune() {
-        let cutoff = Date().addingTimeInterval(-Double(Self.retentionDays) * 86_400).timeIntervalSince1970
+        let now = Date().timeIntervalSince1970
+        guard now - lastPrune > 60 else { return }
+        lastPrune = now
+        let cutoff = now - Double(Self.retentionDays) * 86_400
         guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
         let parser = DateFormatter()
         parser.locale = Locale(identifier: "en_US_POSIX")

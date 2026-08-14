@@ -15,6 +15,9 @@ final class Sampler {
     private let store: HistoryStore
     private var timer: Timer?
     private let queue = DispatchQueue(label: "com.wifisignal.monitor.sampler", qos: .utility)
+    /// The 7-day reload + aggregation (~0.3 s) runs here so it never delays
+    /// the next sampling tick.
+    private let summaryQueue = DispatchQueue(label: "com.wifisignal.monitor.summary", qos: .utility)
     private var lastSummaryWrite: TimeInterval = 0
     private var lastWidgetReload: TimeInterval = 0
     private var isFirstTick = true
@@ -79,7 +82,10 @@ final class Sampler {
             if self.isFirstTick || now - self.lastSummaryWrite > 60 {
                 self.isFirstTick = false
                 self.lastSummaryWrite = now
-                self.store.writeSummary(now: Date())
+                let ts = now
+                self.summaryQueue.async {
+                    self.store.writeSummary(now: Date(timeIntervalSince1970: ts))
+                }
             }
 
             if now - self.lastWidgetReload > 900 {
