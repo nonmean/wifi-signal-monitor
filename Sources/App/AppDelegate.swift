@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "showNetworkName": false,
             "launchAtLogin": true,
             "launchAtLoginInitialized": false,
-            "menuBarEnabled": false, // widget-first: no top-bar icon by default
+            "menuBarEnabled": true, // menu bar (top bar) icon on by default
         ])
 
         if !UserDefaults.standard.bool(forKey: "launchAtLoginInitialized") {
@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if AppFlags.openWindow {
             DispatchQueue.main.async { self.showMainWindow() }
         }
-        log.info("started \(UserDefaults.standard.bool(forKey: "menuBarEnabled") ? "(menu bar mode)" : "(headless — desktop widget mode)"); sampling every \(Settings.samplingInterval)s")
+        log.info("started \(UserDefaults.standard.bool(forKey: "menuBarEnabled") ? "(menu bar mode)" : "(headless mode)"); sampling every \(Settings.samplingInterval)s")
     }
 
     func applicationWillTerminate(_ notification: Notification) {

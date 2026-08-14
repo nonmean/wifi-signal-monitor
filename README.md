@@ -1,9 +1,9 @@
 # WiFi Signal Monitor
 
-A native macOS **desktop widget** that monitors your Wi-Fi signal strength
-(RSSI), records it continuously, and keeps **7 days** of history. The app
-itself runs hidden in the background (no menu bar icon, no Dock icon) and only
-exists to feed the widget; the widget on your desktop is the interface.
+A native macOS **menu-bar app** (with an optional desktop widget) that
+monitors your Wi-Fi signal strength (RSSI), records it continuously, and keeps
+**7 days** of history — with a live chart in the menu-bar popover and in the
+widget.
 
 Built entirely with the Command Line Tools — **no Xcode required**.
 
@@ -15,13 +15,18 @@ Built entirely with the Command Line Tools — **no Xcode required**.
   reboots because the app starts at login via a LaunchAgent.
 - **Readable charts** — every chart is annotated with color-coded quality
   bands and words (**Poor / Fair / Good / Excellent**) next to the dBm axis.
-- **Desktop widget** — WidgetKit extension showing current signal plus a
-  7-day history chart (small / medium / large). The hidden background app
-  refreshes the widget's timeline while it runs.
-- **Headless by default** — no menu bar icon and no Dock icon; the app runs
-  invisibly (LaunchAgent) so the widget always has fresh data. The chart
-  window and settings are available on demand via the CLI (`--show`), or the
-  menu bar icon can be re-enabled with `--set-menu-bar on`.
+- **Menu bar (top bar) widget** — colored 4-bar signal icon
+  (green/yellow/orange/red), optional dBm readout, popover with live stats +
+  7-day / 24-hour chart.
+- **Desktop widget (optional)** — WidgetKit extension showing current signal
+  plus a 7-day history chart (small / medium / large). The app refreshes the
+  widget's timeline while it runs. *Note: on macOS 26 the widget gallery only
+  accepts extensions that are signed with an Apple-issued certificate, so the
+  widget may not appear unless the app is built with Xcode / a Developer ID;
+  the menu bar tool always works.*
+- **Also headless-capable** — the menu bar icon can be hidden with
+  `--set-menu-bar off`; the app then runs invisibly (LaunchAgent) and is
+  managed via the CLI (`--show` opens the chart window).
 - **No sandbox headaches** — the app is unsandboxed and mirrors a small JSON
   summary into the widget's own container, which is the only place a sandboxed
   widget may read.
@@ -38,15 +43,9 @@ Built entirely with the Command Line Tools — **no Xcode required**.
 open build/WifiSignalMonitor.app
 ```
 
-The app starts hidden — the widget on your desktop is the interface. On
-first launch it installs a LaunchAgent so monitoring keeps running after
-login. Open the chart window anytime with:
-
-```bash
-build/WifiSignalMonitor.app/Contents/MacOS/WifiSignalMonitor --show
-```
-
-(or, after installing to `/Applications`: `/Applications/WifiSignalMonitor.app/Contents/MacOS/WifiSignalMonitor --show`)
+The app appears in the menu bar as a Wi-Fi bars icon; click it to open the
+popover with live stats and the history chart. On first launch it installs a
+LaunchAgent so monitoring keeps running after login.
 
 ## Resource usage & sampling rate
 
@@ -146,6 +145,13 @@ APP=/Applications/WifiSignalMonitor.app/Contents/MacOS/WifiSignalMonitor
 2. Open **System Settings → Desktop & Dock → Widgets** (or Notification Center
    edit mode).
 3. Search for **Wi-Fi Signal** and add it; place it on the desktop.
+
+> If the widget doesn't appear, the reason is code signing: macOS 26's widget
+> system only caches widgets from apps with an Apple-issued certificate
+> (Xcode/Developer ID builds). The ad-hoc-signed build in `dist/` registers
+> with the system but the widget daemon refuses to cache it. Building the
+> project with Xcode (or signing with a Developer ID via
+> `DEVELOPER_ID="..." ./make-installer.sh`) makes the widget appear.
 
 The widget shows "No data yet" until the app has written at least one summary
 (within the first minute of running). It refreshes every ~30 minutes, and the
