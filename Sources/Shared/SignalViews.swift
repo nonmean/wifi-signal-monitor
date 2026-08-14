@@ -92,24 +92,41 @@ struct RssiChartView: View {
         QualityBand(lo: -55, hi: -20, mid: -37.5, word: "Excellent", color: .green),
     ]
 
-    /// Fixed bottom at the Poor edge; the top adapts so the strongest sample
-    /// keeps ~10 dB of headroom instead of hugging the plot edge (bands and
-    /// word labels stay fixed at their quality positions).
+    /// Centered on the data with padding so the line sits in the middle of
+    /// the plot, clamped to the plausible signal range.
     private var domain: ClosedRange<Double> {
-        let top = (series.map(\.rssi).max() ?? -20) + 10
-        return -110 ... max(Double(top), -20)
+        let vals = series.map(\.rssi)
+        guard let mn = vals.min(), let mx = vals.max() else { return -110 ... -20 }
+        let pad = max(Double(mx - mn) * 0.5, 8)
+        var lo = max(-110, Double(mn) - pad)
+        var hi = min(-10, Double(mx) + pad)
+        if hi - lo < 16 { // avoid over-zooming flat data
+            let mid = (lo + hi) / 2
+            lo = max(-110, mid - 8)
+            hi = min(-10, mid + 8)
+        }
+        return lo ... hi
     }
 
     private var bandXRange: (start: Double, end: Double) {
         (window.lowerBound.timeIntervalSince1970, window.upperBound.timeIntervalSince1970)
     }
 
+    private var visibleBands: [(mid: Double, word: String, color: Color)] {
+        Self.qualityBands.compactMap { band in
+            let lo = max(domain.lowerBound, band.lo)
+            let hi = min(domain.upperBound, band.hi)
+            guard lo < hi else { return nil }
+            return ((lo + hi) / 2, band.word, band.color)
+        }
+    }
+
     private func word(for value: Double) -> String {
-        Self.qualityBands.first { abs($0.mid - value) < 0.01 }?.word ?? ""
+        visibleBands.first { abs($0.mid - value) < 0.5 }?.word ?? ""
     }
 
     private func bandColor(for value: Double) -> Color {
-        Self.qualityBands.first { abs($0.mid - value) < 0.01 }?.color ?? .secondary
+        visibleBands.first { abs($0.mid - value) < 0.5 }?.color ?? .secondary
     }
 
     /// Explicit day/hour-aligned ticks so labels are always distinct
@@ -196,7 +213,7 @@ struct RssiChartView: View {
                 AxisGridLine().foregroundStyle(Color.gray.opacity(0.25))
                 AxisValueLabel().font(.caption2)
             }
-            AxisMarks(position: .leading, values: Self.qualityBands.map { $0.mid }) { value in
+            AxisMarks(position: .leading, values: visibleBands.map { $0.mid }) { value in
                 AxisValueLabel {
                     Text(word(for: value.as(Double.self) ?? 0))
                         .font(.system(size: 8, weight: .medium))
